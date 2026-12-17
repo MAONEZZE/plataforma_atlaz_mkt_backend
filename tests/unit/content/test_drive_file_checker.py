@@ -29,3 +29,12 @@ async def test_private_file_raises():
     assert str(exc.value) == (
         'O arquivo é privado. No Google Drive, compartilhe como "Qualquer pessoa com o link".'
     )
+
+
+async def test_network_failure_does_not_raise():
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectTimeout("timeout")
+
+    transport = httpx.MockTransport(handler)
+
+    await GoogleDriveFileChecker(transport).ensure_accessible("abc")
