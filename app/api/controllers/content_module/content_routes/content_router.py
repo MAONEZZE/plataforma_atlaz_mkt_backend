@@ -56,6 +56,7 @@ from app.services.content_module.comments.delete import DeleteComment
 from app.services.content_module.comments.edit import EditComment
 from app.services.content_module.comments.list import ListComments
 from app.services.content_module.lessons.crud_admin import (
+    UNSET,
     CreateLesson,
     DeleteLesson,
     ReorderLessons,
@@ -606,7 +607,7 @@ async def update_lesson(
         lesson = await use_case.execute(
             lesson_id,
             body.title,
-            body.description,
+            body.description if "description" in body.model_fields_set else UNSET,
             body.drive_url,
             body.document_url,
             body.duration_minutes,

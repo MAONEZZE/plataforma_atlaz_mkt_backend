@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID, uuid4
 
 from app.domain.content_module.content_exceptions import LessonNotFound, ModuleNotFound
@@ -5,6 +6,8 @@ from app.domain.content_module.content_model import Lesson
 from app.domain.content_module.content_repo_interface import LessonRepository, ModuleRepository
 from app.domain.content_module.content_validator import parse_drive_file_id
 from app.domain.shared.utils import now_sp
+
+UNSET: Any = object()
 
 
 class CreateLesson:
@@ -87,7 +90,7 @@ class UpdateLesson:
             id=lesson.id,
             module_id=new_module_id,
             title=title if title is not None else lesson.title,
-            description=description if description is not None else lesson.description,
+            description=lesson.description if description is UNSET else description,
             drive_file_id=drive_file_id,
             duration_minutes=(
                 duration_minutes if duration_minutes is not None else lesson.duration_minutes
