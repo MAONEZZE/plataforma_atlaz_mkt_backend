@@ -124,7 +124,7 @@ async def test_create_lesson_inaccessible_drive_file_raises() -> None:
 
 async def test_update_lesson_not_found_raises() -> None:
     repo = FakeLessonRepo()
-    use_case = UpdateLesson(repo, FakeModuleRepo())
+    use_case = UpdateLesson(repo, FakeModuleRepo(), FakeDriveChecker())
     with pytest.raises(LessonNotFound):
         await use_case.execute(uuid4(), None, None, None, None, None, None, None)
 
@@ -132,7 +132,7 @@ async def test_update_lesson_not_found_raises() -> None:
 async def test_update_lesson_updates_drive_url() -> None:
     lesson = _make_lesson()
     repo = FakeLessonRepo([lesson])
-    use_case = UpdateLesson(repo, FakeModuleRepo())
+    use_case = UpdateLesson(repo, FakeModuleRepo(), FakeDriveChecker())
     updated = await use_case.execute(
         lesson.id, None, None, "https://drive.google.com/file/d/newid/view", None, None, None, None
     )
@@ -140,12 +140,25 @@ async def test_update_lesson_updates_drive_url() -> None:
     assert updated.module_id == lesson.module_id
 
 
+async def test_update_lesson_inaccessible_drive_file_raises() -> None:
+    lesson = _make_lesson(drive_file_id="abc123")
+    repo = FakeLessonRepo([lesson])
+    use_case = UpdateLesson(repo, FakeModuleRepo(), FakeDriveChecker({"quebrado"}))
+    with pytest.raises(DriveFileNotAccessible):
+        await use_case.execute(
+            lesson.id, None, None, "https://drive.google.com/file/d/quebrado/view", None, None, None, None
+        )
+    stored = await repo.get_by_id(lesson.id)
+    assert stored is not None
+    assert stored.drive_file_id == "abc123"
+
+
 async def test_update_lesson_moves_to_other_module_appending_at_end() -> None:
     target = Module(id=uuid4(), track_id=uuid4(), title="Destino", description=None, order=0)
     lesson = _make_lesson(order=7)
     existing = [_make_lesson(module_id=target.id, order=i) for i in range(3)]
     repo = FakeLessonRepo([lesson, *existing])
-    use_case = UpdateLesson(repo, FakeModuleRepo([target]))
+    use_case = UpdateLesson(repo, FakeModuleRepo([target]), FakeDriveChecker())
 
     updated = await use_case.execute(
         lesson.id, None, None, None, None, None, None, None, target.id
@@ -159,7 +172,7 @@ async def test_update_lesson_move_respects_explicit_order() -> None:
     target = Module(id=uuid4(), track_id=uuid4(), title="Destino", description=None, order=0)
     lesson = _make_lesson(order=7)
     repo = FakeLessonRepo([lesson, _make_lesson(module_id=target.id, order=0)])
-    use_case = UpdateLesson(repo, FakeModuleRepo([target]))
+    use_case = UpdateLesson(repo, FakeModuleRepo([target]), FakeDriveChecker())
 
     updated = await use_case.execute(
         lesson.id, None, None, None, None, None, 0, None, target.id
@@ -171,7 +184,7 @@ async def test_update_lesson_move_respects_explicit_order() -> None:
 
 async def test_update_lesson_unknown_module_raises() -> None:
     lesson = _make_lesson()
-    use_case = UpdateLesson(FakeLessonRepo([lesson]), FakeModuleRepo())
+    use_case = UpdateLesson(FakeLessonRepo([lesson]), FakeModuleRepo(), FakeDriveChecker())
     with pytest.raises(ModuleNotFound):
         await use_case.execute(
             lesson.id, None, None, None, None, None, None, None, uuid4()

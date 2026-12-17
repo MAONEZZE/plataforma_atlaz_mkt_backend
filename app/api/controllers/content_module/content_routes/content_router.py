@@ -165,7 +165,7 @@ def get_create_lesson(session: AsyncSession = Depends(get_session)) -> CreateLes
 
 def get_update_lesson(session: AsyncSession = Depends(get_session)) -> UpdateLesson:
     _, m, a, _, _ = _repos(session)
-    return UpdateLesson(a, m)
+    return UpdateLesson(a, m, GoogleDriveFileChecker())
 
 
 def get_delete_lesson(session: AsyncSession = Depends(get_session)) -> DeleteLesson:

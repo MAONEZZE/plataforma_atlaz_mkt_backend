@@ -50,9 +50,15 @@ class CreateLesson:
 
 
 class UpdateLesson:
-    def __init__(self, repo: LessonRepository, module_repo: ModuleRepository) -> None:
+    def __init__(
+        self,
+        repo: LessonRepository,
+        module_repo: ModuleRepository,
+        drive_checker: DriveFileChecker,
+    ) -> None:
         self._repo = repo
         self._module_repo = module_repo
+        self._drive_checker = drive_checker
 
     async def execute(
         self,
@@ -86,6 +92,7 @@ class UpdateLesson:
             drive_file_id = document_url
         elif drive_url:
             drive_file_id = parse_drive_file_id(drive_url)
+            await self._drive_checker.ensure_accessible(drive_file_id)
         else:
             drive_file_id = lesson.drive_file_id
 
