@@ -18,3 +18,14 @@ async def test_missing_file_raises():
         await GoogleDriveFileChecker(transport).ensure_accessible("abc")
 
     assert str(exc.value) == "O arquivo não existe no Google Drive. Confira o link."
+
+
+async def test_private_file_raises():
+    transport = httpx.MockTransport(lambda request: httpx.Response(401))
+
+    with pytest.raises(DriveFileNotAccessible) as exc:
+        await GoogleDriveFileChecker(transport).ensure_accessible("abc")
+
+    assert str(exc.value) == (
+        'O arquivo é privado. No Google Drive, compartilhe como "Qualquer pessoa com o link".'
+    )

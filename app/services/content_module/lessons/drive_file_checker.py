@@ -25,3 +25,7 @@ class GoogleDriveFileChecker:
             raise DriveFileNotAccessible(
                 "O arquivo não existe no Google Drive. Confira o link."
             )
+        if response.status_code == 401:
+            raise DriveFileNotAccessible(
+                'O arquivo é privado. No Google Drive, compartilhe como "Qualquer pessoa com o link".'
+            )
