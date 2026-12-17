@@ -62,6 +62,7 @@ from app.services.content_module.lessons.crud_admin import (
     ReorderLessons,
     UpdateLesson,
 )
+from app.services.content_module.lessons.drive_file_checker import GoogleDriveFileChecker
 from app.services.content_module.lessons.get import GetLesson
 from app.services.content_module.lessons.mark_completed import MarkCompleted
 from app.services.content_module.lessons.unmark import Unmark
@@ -159,7 +160,7 @@ def get_lesson(session: AsyncSession = Depends(get_session)) -> GetLesson:
 
 def get_create_lesson(session: AsyncSession = Depends(get_session)) -> CreateLesson:
     _, _, a, _, _ = _repos(session)
-    return CreateLesson(a)
+    return CreateLesson(a, GoogleDriveFileChecker())
 
 
 def get_update_lesson(session: AsyncSession = Depends(get_session)) -> UpdateLesson:

@@ -6,13 +6,15 @@ from app.domain.content_module.content_model import Lesson
 from app.domain.content_module.content_repo_interface import LessonRepository, ModuleRepository
 from app.domain.content_module.content_validator import parse_drive_file_id
 from app.domain.shared.utils import now_sp
+from app.services.content_module.lessons.drive_file_checker import DriveFileChecker
 
 UNSET: Any = object()
 
 
 class CreateLesson:
-    def __init__(self, repo: LessonRepository) -> None:
+    def __init__(self, repo: LessonRepository, drive_checker: DriveFileChecker) -> None:
         self._repo = repo
+        self._drive_checker = drive_checker
 
     async def execute(
         self,
@@ -29,6 +31,7 @@ class CreateLesson:
             content_id = document_url
         elif not is_doc and drive_url:
             content_id = parse_drive_file_id(drive_url)
+            await self._drive_checker.ensure_accessible(content_id)
         else:
             raise ValueError("drive_url required when is_doc=False, document_url required when is_doc=True")
 
