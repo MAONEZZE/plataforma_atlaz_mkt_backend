@@ -610,7 +610,7 @@ async def update_lesson(
             body.description if "description" in body.model_fields_set else UNSET,
             body.drive_url,
             body.document_url,
-            body.duration_minutes,
+            body.duration_minutes if "duration_minutes" in body.model_fields_set else UNSET,
             body.order,
             body.is_doc,
             body.module_id,

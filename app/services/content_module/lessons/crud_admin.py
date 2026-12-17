@@ -93,7 +93,7 @@ class UpdateLesson:
             description=lesson.description if description is UNSET else description,
             drive_file_id=drive_file_id,
             duration_minutes=(
-                duration_minutes if duration_minutes is not None else lesson.duration_minutes
+                lesson.duration_minutes if duration_minutes is UNSET else duration_minutes
             ),
             order=new_order,
             is_doc=new_is_doc,

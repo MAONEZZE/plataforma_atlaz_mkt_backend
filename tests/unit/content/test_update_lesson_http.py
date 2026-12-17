@@ -38,3 +38,27 @@ def test_patch_description_null_clears_and_omitted_keeps() -> None:
         assert cleared.json()["description"] is None
     finally:
         app.dependency_overrides.clear()
+
+
+def test_patch_duration_null_clears_and_omitted_keeps() -> None:
+    admin = User(id=uuid4(), email="admin@test.com", role="admin", inactive=False)
+    lesson = dataclasses.replace(_make_lesson(), duration_minutes=30)
+    repo = FakeLessonRepo([lesson])
+    use_case = UpdateLesson(repo, FakeModuleRepo())
+
+    app.dependency_overrides[get_current_user] = lambda: admin
+    app.dependency_overrides[require_admin] = lambda: admin
+    app.dependency_overrides[get_update_lesson] = lambda: use_case
+    try:
+        client = TestClient(app, raise_server_exceptions=False)
+        url = f"/api/v1/admin/lessons/{lesson.id}"
+
+        omitted = client.patch(url, json={"title": "Novo"})
+        assert omitted.status_code == 200
+        assert omitted.json()["duration_minutes"] == 30
+
+        cleared = client.patch(url, json={"duration_minutes": None})
+        assert cleared.status_code == 200
+        assert cleared.json()["duration_minutes"] is None
+    finally:
+        app.dependency_overrides.clear()
