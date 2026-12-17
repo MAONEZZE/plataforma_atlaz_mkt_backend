@@ -92,7 +92,8 @@ class UpdateLesson:
             drive_file_id = document_url
         elif drive_url:
             drive_file_id = parse_drive_file_id(drive_url)
-            await self._drive_checker.ensure_accessible(drive_file_id)
+            if drive_file_id != lesson.drive_file_id:
+                await self._drive_checker.ensure_accessible(drive_file_id)
         else:
             drive_file_id = lesson.drive_file_id
 

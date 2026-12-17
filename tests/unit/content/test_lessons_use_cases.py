@@ -153,6 +153,21 @@ async def test_update_lesson_inaccessible_drive_file_raises() -> None:
     assert stored.drive_file_id == "abc123"
 
 
+async def test_update_lesson_same_broken_link_still_saves_title() -> None:
+    lesson = _make_lesson(drive_file_id="quebrado")
+    repo = FakeLessonRepo([lesson])
+    use_case = UpdateLesson(repo, FakeModuleRepo(), FakeDriveChecker({"quebrado"}))
+    updated = await use_case.execute(
+        lesson.id, "Novo", None, "https://drive.google.com/file/d/quebrado/view", None, None, None, None
+    )
+    assert updated.title == "Novo"
+    assert updated.drive_file_id == "quebrado"
+    stored = await repo.get_by_id(lesson.id)
+    assert stored is not None
+    assert stored.title == "Novo"
+    assert stored.drive_file_id == "quebrado"
+
+
 async def test_update_lesson_moves_to_other_module_appending_at_end() -> None:
     target = Module(id=uuid4(), track_id=uuid4(), title="Destino", description=None, order=0)
     lesson = _make_lesson(order=7)
