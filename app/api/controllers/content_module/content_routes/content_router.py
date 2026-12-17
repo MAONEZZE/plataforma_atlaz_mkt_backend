@@ -44,6 +44,7 @@ from app.domain.auth_module.auth_model import User as AuthUser
 from app.domain.content_module.content_exceptions import (
     CommentNotFound,
     CommentNotOwnedByUser,
+    DriveFileNotAccessible,
     InvalidDriveUrl,
     LessonNotFound,
     ModuleNotFound,
@@ -582,6 +583,8 @@ async def create_lesson(
         )
     except InvalidDriveUrl as exc:
         raise AppException("DRIVE_URL_INVALID", str(exc), 400) from exc
+    except DriveFileNotAccessible as exc:
+        raise AppException("DRIVE_FILE_NOT_ACCESSIBLE", str(exc), 400) from exc
     except ValueError as exc:
         raise AppException("VALIDATION_ERROR", str(exc), 400) from exc
     return LessonAdminOut(
@@ -622,6 +625,8 @@ async def update_lesson(
         raise AppException("MODULO_NOT_FOUND", str(exc), 404) from exc
     except InvalidDriveUrl as exc:
         raise AppException("DRIVE_URL_INVALID", str(exc), 400) from exc
+    except DriveFileNotAccessible as exc:
+        raise AppException("DRIVE_FILE_NOT_ACCESSIBLE", str(exc), 400) from exc
     return LessonAdminOut(
         id=lesson.id,
         module_id=lesson.module_id,
