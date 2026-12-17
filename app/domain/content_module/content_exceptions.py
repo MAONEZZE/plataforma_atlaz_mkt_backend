@@ -24,3 +24,7 @@ class CommentNotOwnedByUser(DomainError):
 class InvalidDriveUrl(DomainError):
     def __init__(self, url: str) -> None:
         super().__init__(f"URL do Google Drive inválida: {url}")
+
+
+class DriveFileNotAccessible(DomainError):
+    pass
