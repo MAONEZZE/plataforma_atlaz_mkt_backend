@@ -1,3 +1,4 @@
+from typing import Any
 from uuid import UUID, uuid4
 
 from app.domain.content_module.content_exceptions import LessonNotFound, ModuleNotFound
@@ -5,11 +6,15 @@ from app.domain.content_module.content_model import Lesson
 from app.domain.content_module.content_repo_interface import LessonRepository, ModuleRepository
 from app.domain.content_module.content_validator import parse_drive_file_id
 from app.domain.shared.utils import now_sp
+from app.services.content_module.lessons.drive_file_checker import DriveFileChecker
+
+UNSET: Any = object()
 
 
 class CreateLesson:
-    def __init__(self, repo: LessonRepository) -> None:
+    def __init__(self, repo: LessonRepository, drive_checker: DriveFileChecker) -> None:
         self._repo = repo
+        self._drive_checker = drive_checker
 
     async def execute(
         self,
@@ -26,6 +31,7 @@ class CreateLesson:
             content_id = document_url
         elif not is_doc and drive_url:
             content_id = parse_drive_file_id(drive_url)
+            await self._drive_checker.ensure_accessible(content_id)
         else:
             raise ValueError("drive_url required when is_doc=False, document_url required when is_doc=True")
 
@@ -44,9 +50,15 @@ class CreateLesson:
 
 
 class UpdateLesson:
-    def __init__(self, repo: LessonRepository, module_repo: ModuleRepository) -> None:
+    def __init__(
+        self,
+        repo: LessonRepository,
+        module_repo: ModuleRepository,
+        drive_checker: DriveFileChecker,
+    ) -> None:
         self._repo = repo
         self._module_repo = module_repo
+        self._drive_checker = drive_checker
 
     async def execute(
         self,
@@ -80,6 +92,8 @@ class UpdateLesson:
             drive_file_id = document_url
         elif drive_url:
             drive_file_id = parse_drive_file_id(drive_url)
+            if drive_file_id != lesson.drive_file_id:
+                await self._drive_checker.ensure_accessible(drive_file_id)
         else:
             drive_file_id = lesson.drive_file_id
 
@@ -87,10 +101,10 @@ class UpdateLesson:
             id=lesson.id,
             module_id=new_module_id,
             title=title if title is not None else lesson.title,
-            description=description if description is not None else lesson.description,
+            description=lesson.description if description is UNSET else description,
             drive_file_id=drive_file_id,
             duration_minutes=(
-                duration_minutes if duration_minutes is not None else lesson.duration_minutes
+                lesson.duration_minutes if duration_minutes is UNSET else duration_minutes
             ),
             order=new_order,
             is_doc=new_is_doc,

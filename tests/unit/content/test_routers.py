@@ -41,6 +41,7 @@ from app.domain.auth_module.auth_model import User
 from app.domain.content_module.content_exceptions import (
     CommentNotFound,
     CommentNotOwnedByUser,
+    DriveFileNotAccessible,
     InvalidDriveUrl,
     LessonNotFound,
     ModuleNotFound,
@@ -325,6 +326,31 @@ def test_admin_create_lesson_invalid_drive_url_400(client: TestClient) -> None:
         )
         assert r.status_code == 400
         assert r.json()["error"]["code"] == "DRIVE_URL_INVALID"
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("method", ["post", "patch"])
+def test_admin_lesson_inaccessible_drive_file_400(client: TestClient, method: str) -> None:
+    user = _admin_user()
+    uc = _mock_uc(execute_raises=DriveFileNotAccessible("O arquivo é privado."))
+    app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[require_admin] = lambda: user
+    app.dependency_overrides[get_create_lesson] = lambda: uc
+    app.dependency_overrides[get_update_lesson] = lambda: uc
+    lesson_payload = {
+        "module_id": str(uuid4()),
+        "title": "A",
+        "drive_url": "https://drive.google.com/file/d/abc/view",
+    }
+    try:
+        if method == "post":
+            r = client.post("/api/v1/admin/lessons", json=lesson_payload)
+        else:
+            r = client.patch(f"/api/v1/admin/lessons/{uuid4()}", json=lesson_payload)
+        assert r.status_code == 400
+        assert r.json()["error"]["code"] == "DRIVE_FILE_NOT_ACCESSIBLE"
+        assert r.json()["error"]["message"] == "O arquivo é privado."
     finally:
         app.dependency_overrides.clear()
 

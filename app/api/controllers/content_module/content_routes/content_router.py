@@ -44,6 +44,7 @@ from app.domain.auth_module.auth_model import User as AuthUser
 from app.domain.content_module.content_exceptions import (
     CommentNotFound,
     CommentNotOwnedByUser,
+    DriveFileNotAccessible,
     InvalidDriveUrl,
     LessonNotFound,
     ModuleNotFound,
@@ -56,11 +57,13 @@ from app.services.content_module.comments.delete import DeleteComment
 from app.services.content_module.comments.edit import EditComment
 from app.services.content_module.comments.list import ListComments
 from app.services.content_module.lessons.crud_admin import (
+    UNSET,
     CreateLesson,
     DeleteLesson,
     ReorderLessons,
     UpdateLesson,
 )
+from app.services.content_module.lessons.drive_file_checker import GoogleDriveFileChecker
 from app.services.content_module.lessons.get import GetLesson
 from app.services.content_module.lessons.mark_completed import MarkCompleted
 from app.services.content_module.lessons.unmark import Unmark
@@ -158,12 +161,12 @@ def get_lesson(session: AsyncSession = Depends(get_session)) -> GetLesson:
 
 def get_create_lesson(session: AsyncSession = Depends(get_session)) -> CreateLesson:
     _, _, a, _, _ = _repos(session)
-    return CreateLesson(a)
+    return CreateLesson(a, GoogleDriveFileChecker())
 
 
 def get_update_lesson(session: AsyncSession = Depends(get_session)) -> UpdateLesson:
     _, m, a, _, _ = _repos(session)
-    return UpdateLesson(a, m)
+    return UpdateLesson(a, m, GoogleDriveFileChecker())
 
 
 def get_delete_lesson(session: AsyncSession = Depends(get_session)) -> DeleteLesson:
@@ -580,6 +583,8 @@ async def create_lesson(
         )
     except InvalidDriveUrl as exc:
         raise AppException("DRIVE_URL_INVALID", str(exc), 400) from exc
+    except DriveFileNotAccessible as exc:
+        raise AppException("DRIVE_FILE_NOT_ACCESSIBLE", str(exc), 400) from exc
     except ValueError as exc:
         raise AppException("VALIDATION_ERROR", str(exc), 400) from exc
     return LessonAdminOut(
@@ -606,10 +611,10 @@ async def update_lesson(
         lesson = await use_case.execute(
             lesson_id,
             body.title,
-            body.description,
+            body.description if "description" in body.model_fields_set else UNSET,
             body.drive_url,
             body.document_url,
-            body.duration_minutes,
+            body.duration_minutes if "duration_minutes" in body.model_fields_set else UNSET,
             body.order,
             body.is_doc,
             body.module_id,
@@ -620,6 +625,8 @@ async def update_lesson(
         raise AppException("MODULO_NOT_FOUND", str(exc), 404) from exc
     except InvalidDriveUrl as exc:
         raise AppException("DRIVE_URL_INVALID", str(exc), 400) from exc
+    except DriveFileNotAccessible as exc:
+        raise AppException("DRIVE_FILE_NOT_ACCESSIBLE", str(exc), 400) from exc
     return LessonAdminOut(
         id=lesson.id,
         module_id=lesson.module_id,
